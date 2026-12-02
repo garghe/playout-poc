@@ -67,12 +67,83 @@ fonts, no Linux-only system calls) are written for macOS but haven't been run on
 | Tool | Install | Licence |
 |------|---------|---------|
 | Podman | `brew install podman podman-compose` → `podman machine init && podman machine start` → `podman compose up --build` | free, open source |
-| Colima | `brew install colima docker docker-compose` → `colima start --cpu 4 --memory 8` → `docker compose up --build` | free, open source |
+| Colima | see **Running with Colima** below | free, open source |
 | OrbStack | `brew install --cask orbstack` → `docker compose up --build` | free for personal use, paid for commercial use |
 
 The UI and HLS (TCP 8080) work in all of them. SRT uses **UDP** ports 9000–9003, and UDP port forwarding from
 these VMs to the Mac has not been verified here. If VLC can't connect to `srt://127.0.0.1:9000`, use the HLS URL
 or Option A. Give the VM at least 4 CPUs: the playout encodes 1080p and decodes three live inputs.
+
+### Running with Colima (step by step)
+
+**1. Install** (once):
+
+```bash
+brew install colima docker docker-compose
+```
+
+`docker` is only the command-line client; Colima provides the engine. To use `docker compose` (with a space),
+tell Docker where Homebrew put the compose plugin by adding this to `~/.docker/config.json`
+(create the file if it doesn't exist):
+
+```json
+{ "cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"] }
+```
+
+(Use `/usr/local/lib/docker/cli-plugins` on an Intel Mac.) Or skip this and type `docker-compose` (with a hyphen)
+in the commands below.
+
+**2. Start the Colima VM** with enough CPU and memory. The playout encodes 1080p and decodes three live inputs:
+
+```bash
+colima start --cpu 4 --memory 8 --disk 40 --network-address
+```
+
+`--network-address` gives the VM its own IP address on your Mac. You'll use it below to reach the SRT ports
+directly. Colima asks for your password the first time (to set up the network helper).
+
+**3. Build and run** from the repository folder. Keep the repo inside your home folder, because Colima shares
+your home folder with the VM, and `./media` and `./data` are stored there:
+
+```bash
+cd ~/path/to/playout-poc
+docker compose up --build          # first build takes several minutes
+```
+
+This starts `playout` and `testfeeds` (the three test SRT feeds). The sample media is generated into `./media`
+on the first start (about a minute).
+
+**4. Open it.** Find the VM's address:
+
+```bash
+colima ls        # the ADDRESS column, e.g. 192.168.106.2
+```
+
+| What | URL |
+|------|-----|
+| UI | `http://127.0.0.1:8080` (or `http://<ADDRESS>:8080`) |
+| HLS | `http://127.0.0.1:8080/hls/master.m3u8` |
+| SRT in VLC | `srt://127.0.0.1:9000`. If VLC can't connect, use `srt://<ADDRESS>:9000` |
+
+Tip: open the UI at `http://<ADDRESS>:8080`. The **Outputs** panel builds its SRT/HLS links from the address you
+browsed to, so **Open in VLC** then points at the VM directly.
+
+**5. Stop:** `Ctrl-C` (or `docker compose down`), then `colima stop` to free the VM's CPU and memory.
+
+**Troubleshooting**
+
+* *"Cannot connect to the Docker daemon"*: Colima isn't running (`colima start …`), or Docker is pointed at
+  another engine: `docker context use colima`.
+* *`docker: 'compose' is not a docker command`*: add the `cliPluginsExtraDirs` line from step 1, or use `docker-compose`.
+* *VLC can't open `srt://127.0.0.1:9000`*: SRT is UDP, and UDP forwarding to `127.0.0.1` hasn't been verified with Colima.
+  Use `srt://<ADDRESS>:9000` (needs `--network-address`; if you started Colima without it, run
+  `colima stop && colima start --cpu 4 --memory 8 --network-address`). The live inputs (9001–9003) from an
+  external encoder work the same way: send to `<ADDRESS>`.
+* *Choppy output, repeated frames or audio underruns in "Stats for nerds"*: give the VM more CPUs
+  (`colima stop && colima start --cpu 6 --memory 8 --network-address`) or run `docker compose up playout`
+  without the test feeds.
+* *Build fails downloading packages*: check your network or VPN, then re-run `docker compose up --build`.
+  Completed steps are cached.
 
 ## Quick start (native, Ubuntu 24.04)
 
