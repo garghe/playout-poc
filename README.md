@@ -82,16 +82,16 @@ or Option A. Give the VM at least 4 CPUs: the playout encodes 1080p and decodes 
 brew install colima docker docker-compose
 ```
 
-`docker` is only the command-line client; Colima provides the engine. To use `docker compose` (with a space),
-tell Docker where Homebrew put the compose plugin by adding this to `~/.docker/config.json`
-(create the file if it doesn't exist):
+`docker` is only the command-line client; Colima provides the engine. Homebrew installs the Compose plugin
+where Docker doesn't look, so link it into Docker's plugin folder (once):
 
-```json
-{ "cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"] }
+```bash
+mkdir -p ~/.docker/cli-plugins
+ln -sfn "$(which docker-compose)" ~/.docker/cli-plugins/docker-compose
+docker compose version        # should print a version
 ```
 
-(Use `/usr/local/lib/docker/cli-plugins` on an Intel Mac.) Or skip this and type `docker-compose` (with a hyphen)
-in the commands below.
+Or skip that and type `docker-compose` (with a hyphen) in the commands below.
 
 **2. Start the Colima VM** with enough CPU and memory. The playout encodes 1080p and decodes three live inputs:
 
@@ -134,7 +134,8 @@ browsed to, so **Open in VLC** then points at the VM directly.
 
 * *"Cannot connect to the Docker daemon"*: Colima isn't running (`colima start …`), or Docker is pointed at
   another engine: `docker context use colima`.
-* *`docker: 'compose' is not a docker command`*: add the `cliPluginsExtraDirs` line from step 1, or use `docker-compose`.
+* *`unknown flag: --build`* or *`docker: 'compose' is not a docker command`*: Docker can't find the Compose
+  plugin. Run the two `mkdir`/`ln` commands from step 1, or use `docker-compose up --build`.
 * *VLC can't open `srt://127.0.0.1:9000`*: SRT is UDP, and UDP forwarding to `127.0.0.1` hasn't been verified with Colima.
   Use `srt://<ADDRESS>:9000` (needs `--network-address`; if you started Colima without it, run
   `colima stop && colima start --cpu 4 --memory 8 --network-address`). The live inputs (9001–9003) from an
