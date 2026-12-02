@@ -245,7 +245,7 @@ class LiveSource(Source):
 
     def _on_source(self, _dec, src: Gst.Element) -> None:
         if src.find_property("buffer-size") is not None:
-            src.set_property("buffer-size", 8 * 1024 * 1024)
+            src.set_property("buffer-size", 4 * 1024 * 1024)   # macOS caps socket buffers below 8 MB
         pad = src.get_static_pad("src")
         if pad:
             pad.add_probe(Gst.PadProbeType.BUFFER, self._count_bytes)

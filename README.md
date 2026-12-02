@@ -45,6 +45,35 @@ This starts two containers:
 
 I have not been able to test the Docker image build in my environment; the native setup below has been tested.
 
+## Quick start on a Mac without Docker
+
+**Option A: native, with Homebrew (no containers at all).** Recommended if Docker isn't allowed.
+
+```bash
+git clone <this repo> && cd playout-poc
+scripts/setup_macos.sh     # once: brew install gstreamer pygobject3 ffmpeg node, venv, sample media, UI build
+scripts/run_local.sh       # server + the three test SRT feeds; Ctrl-C stops everything
+# open http://127.0.0.1:8080   ·   SRT srt://127.0.0.1:9000   ·   HLS http://127.0.0.1:8080/hls/master.m3u8
+```
+
+`setup_macos.sh` finds the Homebrew Python that can load GStreamer, then checks every GStreamer element
+the playout needs and names anything missing. `FEEDS=0 scripts/run_local.sh` runs the server without test feeds.
+On first start, macOS may ask whether Python may accept incoming network connections: allow it (needed for the
+SRT listeners on UDP 9000–9003). The native path is tested on Linux. The macOS-specific parts (Homebrew packages,
+fonts, no Linux-only system calls) are written for macOS but haven't been run on a Mac yet.
+
+**Option B: a Docker-compatible tool from Homebrew** (the `docker compose` setup works unchanged):
+
+| Tool | Install | Licence |
+|------|---------|---------|
+| Podman | `brew install podman podman-compose` → `podman machine init && podman machine start` → `podman compose up --build` | free, open source |
+| Colima | `brew install colima docker docker-compose` → `colima start --cpu 4 --memory 8` → `docker compose up --build` | free, open source |
+| OrbStack | `brew install --cask orbstack` → `docker compose up --build` | free for personal use, paid for commercial use |
+
+The UI and HLS (TCP 8080) work in all of them. SRT uses **UDP** ports 9000–9003, and UDP port forwarding from
+these VMs to the Mac has not been verified here. If VLC can't connect to `srt://127.0.0.1:9000`, use the HLS URL
+or Option A. Give the VM at least 4 CPUs: the playout encodes 1080p and decodes three live inputs.
+
 ## Quick start (native, Ubuntu 24.04)
 
 ```bash
@@ -55,6 +84,7 @@ python3 -m venv --system-site-packages .venv
 scripts/make_sample_media.sh                 # test clips -> ./media
 (cd ui && npm install && npm run build)      # UI -> ui/dist (served by the backend)
 cd backend && ../.venv/bin/python -m playout # http://localhost:8080
+# or: scripts/run_local.sh   (server + test SRT feeds, Ctrl-C stops all)
 ```
 
 For UI development, run `npm run dev` in `ui/` (http://localhost:5173). It proxies `/api` and `/ws` to the backend.

@@ -55,14 +55,14 @@ def main(argv: list[str]) -> int:
     mode = argv[1]
     if mode == "out":
         port, uri = int(argv[2]), argv[3]
-        desc = (f"udpsrc port={port} address=127.0.0.1 buffer-size=8388608 "
+        desc = (f"udpsrc port={port} address=127.0.0.1 buffer-size=4194304 "
                 "caps=\"video/mpegts,systemstream=(boolean)true,packetsize=(int)188\" ! "
                 f"queue max-size-time=500000000 ! srtsink name=s uri=\"{uri}\" wait-for-connection=false "
                 "latency=200 sync=false")
     elif mode == "in":
         uri, port = argv[2], int(argv[3])
         desc = (f"srtsrc name=s uri=\"{uri}\" latency=200 ! "
-                f"udpsink host=127.0.0.1 port={port} sync=false buffer-size=8388608")
+                f"udpsink host=127.0.0.1 port={port} sync=false buffer-size=4194304")
     else:
         print(__doc__, file=sys.stderr)
         return 2

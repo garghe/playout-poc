@@ -330,7 +330,10 @@ def main(argv: list[str]) -> int:
     window = int(argv[4]) if len(argv) > 4 else 10
     pk = Packager(out, seg, window)
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8 * 1024 * 1024)
+    try:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)
+    except OSError:
+        pass   # some systems (macOS) cap the buffer size; the default still works
     s.bind(("127.0.0.1", port))
     emit(event="started", port=port, dir=str(out), segment_s=seg, window=window)
     while True:

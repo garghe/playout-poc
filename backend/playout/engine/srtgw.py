@@ -12,13 +12,15 @@ from typing import Callable
 import ctypes
 import signal
 
-_libc = ctypes.CDLL(None, use_errno=True)
 PR_SET_PDEATHSIG = 1
+_libc = ctypes.CDLL(None, use_errno=True) if sys.platform.startswith("linux") else None
 
 
 def _die_with_parent() -> None:
-    # Linux: the gateway gets SIGTERM if the engine process dies (even on kill -9)
-    _libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
+    # Linux: the gateway gets SIGTERM if the engine process dies (even on kill -9).
+    # Elsewhere (macOS) there is no prctl; children are stopped on a normal shutdown instead.
+    if _libc is not None:
+        _libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 BACKEND = Path(__file__).resolve().parents[2]
 

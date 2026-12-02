@@ -1,4 +1,6 @@
 """GStreamer bootstrap shared by the engine modules."""
+import sys
+
 import gi
 
 gi.require_version("Gst", "1.0")
@@ -32,8 +34,11 @@ def check_elements() -> None:
     """Fail fast with an actionable message if a GStreamer plugin is missing."""
     missing = {name: pkg for name, pkg in REQUIRED_ELEMENTS.items() if Gst.ElementFactory.find(name) is None}
     if missing:
-        pkgs = " ".join(sorted(set(missing.values())))
-        raise RuntimeError(f"missing GStreamer elements: {', '.join(missing)}. Install: apt install {pkgs}")
+        if sys.platform == "darwin":
+            fix = "brew reinstall gstreamer pygobject3"
+        else:
+            fix = "apt install " + " ".join(sorted(set(missing.values())))
+        raise RuntimeError(f"missing GStreamer elements: {', '.join(missing)}. Install: {fix}")
 
 
 __all__ = ["GLib", "Gst", "GstMpegts", "GstVideo", "check_elements"]

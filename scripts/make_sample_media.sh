@@ -7,7 +7,7 @@ set -euo pipefail
 OUT="${1:-$(dirname "$0")/../media}"
 mkdir -p "$OUT"
 
-FONT="$(fc-match -f '%{file}' 'DejaVu Sans:bold' 2>/dev/null || echo /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf)"
+. "$(dirname "$0")/font.sh"
 
 # name  seconds  colour  tone_hz  size
 make_clip() {
@@ -20,8 +20,8 @@ make_clip() {
     -f lavfi -i "color=c=$colour:size=$size:rate=25" \
     -f lavfi -i "sine=frequency=$hz:sample_rate=48000,aformat=channel_layouts=stereo" \
     -filter_complex "[1:v][0:v]blend=all_mode=overlay:all_opacity=0.35[b]; \
-      [b]drawtext=fontfile=$FONT:text='${name//_/ }':fontsize=h/9:fontcolor=white:borderw=4:x=(w-tw)/2:y=h*0.3, \
-      drawtext=fontfile=$FONT:timecode='00\:00\:00\:00':rate=25:fontsize=h/14:fontcolor=yellow:borderw=3:x=(w-tw)/2:y=h*0.6[v]" \
+      [b]drawtext=fontfile='$FONT':text='${name//_/ }':fontsize=h/9:fontcolor=white:borderw=4:x=(w-tw)/2:y=h*0.3, \
+      drawtext=fontfile='$FONT':timecode='00\:00\:00\:00':rate=25:fontsize=h/14:fontcolor=yellow:borderw=3:x=(w-tw)/2:y=h*0.6[v]" \
     -map "[v]" -map 2:a -t "$secs" \
     -c:v libx264 -preset veryfast -pix_fmt yuv420p -g 25 -c:a aac -b:a 128k \
     "$file"

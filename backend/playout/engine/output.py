@@ -52,9 +52,9 @@ class Output:
             f"mpegtsmux name=mux alignment=7 scte-35-pid={c.scte_pid} scte-35-null-interval=900000 ! "
             "tee name=tst "
             # -> SRT gateway process
-            f"tst. ! queue ! udpsink name=out host=127.0.0.1 port={c.udp_base} sync=false buffer-size=8388608 "
+            f"tst. ! queue ! udpsink name=out host=127.0.0.1 port={c.udp_base} sync=false buffer-size=4194304 "
             # -> HLS packager process
-            f"tst. ! queue ! udpsink host=127.0.0.1 port={c.udp_base + 100} sync=false buffer-size=8388608"
+            f"tst. ! queue ! udpsink host=127.0.0.1 port={c.udp_base + 100} sync=false buffer-size=4194304"
         )
         self.pipeline: Gst.Pipeline = Gst.parse_launch(desc)
         self.mux = self.pipeline.get_by_name("mux")
