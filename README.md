@@ -79,7 +79,7 @@ or Option A. Give the VM at least 4 CPUs: the playout encodes 1080p and decodes 
 **1. Install** (once):
 
 ```bash
-brew install colima docker docker-compose
+brew install colima docker docker-compose docker-buildx
 ```
 
 `docker` is only the command-line client; Colima provides the engine. Homebrew installs the Compose plugin
@@ -88,8 +88,12 @@ where Docker doesn't look, so link it into Docker's plugin folder (once):
 ```bash
 mkdir -p ~/.docker/cli-plugins
 ln -sfn "$(which docker-compose)" ~/.docker/cli-plugins/docker-compose
+ln -sfn "$(which docker-buildx)" ~/.docker/cli-plugins/docker-buildx
 docker compose version        # should print a version
 ```
+
+If you used Docker Desktop before, also remove its credential helper from `~/.docker/config.json`.
+Otherwise builds fail with `docker-credential-desktop: executable file not found` (see Troubleshooting).
 
 Or skip that and type `docker-compose` (with a hyphen) in the commands below.
 
@@ -136,6 +140,22 @@ browsed to, so **Open in VLC** then points at the VM directly.
   another engine: `docker context use colima`.
 * *`unknown flag: --build`* or *`docker: 'compose' is not a docker command`*: Docker can't find the Compose
   plugin. Run the two `mkdir`/`ln` commands from step 1, or use `docker-compose up --build`.
+* *`error listing credentials … "docker-credential-desktop": executable file not found`*: your
+  `~/.docker/config.json` still points at Docker Desktop's credential helper. Remove it (a backup is kept):
+
+  ```bash
+  cp ~/.docker/config.json ~/.docker/config.json.bak
+  python3 - <<'PY'
+  import json, os
+  p = os.path.expanduser("~/.docker/config.json"); c = json.load(open(p))
+  c.pop("credsStore", None)
+  c["credHelpers"] = {k: v for k, v in c.get("credHelpers", {}).items() if v != "desktop"}
+  if not c["credHelpers"]: c.pop("credHelpers")
+  json.dump(c, open(p, "w"), indent=2)
+  PY
+  ```
+* *`buildx Docker CLI plugin not found: falling back to the classic builder`*: harmless, but install it:
+  `brew install docker-buildx && ln -sfn "$(which docker-buildx)" ~/.docker/cli-plugins/docker-buildx`.
 * *VLC can't open `srt://127.0.0.1:9000`*: SRT is UDP, and UDP forwarding to `127.0.0.1` hasn't been verified with Colima.
   Use `srt://<ADDRESS>:9000` (needs `--network-address`; if you started Colima without it, run
   `colima stop && colima start --cpu 4 --memory 8 --network-address`). The live inputs (9001–9003) from an
